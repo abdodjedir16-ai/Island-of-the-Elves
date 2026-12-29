@@ -1,0 +1,85 @@
+
+name: Build ISLAND OF THE ELVES APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download Project
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android Packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Godot 4.3
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Install Export Templates
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          unzip -o Godot_v4.3-stable_export_templates.tpz -d /tmp/godot_templates
+          cp /tmp/godot_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Configure Android Export
+        run: |
+          cat > export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/ISLAND_OF_THE_ELVES.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          architectures/armeabi-v7a=true
+          architectures/arm64-v8a=true
+          package/unique_name="com.furistudio.islandoftheelves"
+          package/name="ISLAND OF THE ELVES"
+          package/description="Survival Adventure"
+          package/short_name="Island Elves"
+          package/version="1.0"
+          package/version_code=1
+          EOF
+
+      - name: Import Game
+        run: |
+          ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit
+
+      - name: Export APK
+        run: |
+          mkdir -p build
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug "Android" build/ISLAND_OF_THE_ELVES.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ISLAND-OF-THE-ELVES-APK
+          path: build/ISLAND_OF_THE_ELVES.apk
