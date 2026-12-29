@@ -1,0 +1,17 @@
+SURVIVAL FURI — GitHub Actions Android APK build
+
+Project uses Godot 4.x and project.godot feature marker 4.3. This workflow pins Godot CI 4.3.
+
+HOW TO BUILD FROM PHONE:
+1. Create a GitHub repository (for example: SURVIVAL-FURI).
+2. Upload/extract the contents of this ZIP into the repository root. Ensure project.godot is at the root.
+3. Commit the files to branch main (or master).
+4. Open repository -> Actions -> "Build SURVIVAL FURI Android APK".
+5. Tap "Run workflow" if it has not run automatically.
+6. When workflow completes successfully, open the run, scroll to Artifacts, and download SURVIVAL-FURI-APK.
+7. Extract the artifact ZIP; install SURVIVAL_FURI.apk on Android.
+
+NOTE:
+- APK export is configured as a debug APK, suitable for testing and installing manually.
+- For publishing to Google Play, a release APK/AAB and signing keystore are required.
+- This workflow may report export errors if project scripts/assets contain engine-version incompatibilities or missing Android export dependencies. A GitHub build validates the actual project export.

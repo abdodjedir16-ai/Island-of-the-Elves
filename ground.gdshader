@@ -1,0 +1,45 @@
+shader_type spatial;
+uniform sampler2D tex : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D bump : hint_normal, repeat_enable;
+uniform float snow;
+uniform float puddle;
+uniform vec2 volcano;
+varying vec3 w; varying vec3 n;
+void vertex(){w=VERTEX;n=NORMAL;}
+void fragment(){
+	float a=texture(tex,w.xz*.19).r, b=texture(tex,w.xz*.013).r, f=texture(tex,w.xz*1.1).r;
+	vec3 soil=mix(vec3(.11,.065,.028),vec3(.27,.17,.075),a)*(.6+.8*f);
+	soil=mix(soil,vec3(.22,.2,.17),smoothstep(.72,.8,texture(tex,w.xz*.63).r));
+	vec3 grass=mix(vec3(.045,.11,.018),vec3(.15,.27,.045),b)*(.7+.6*f);
+	vec3 c=mix(grass,soil,smoothstep(.62,.84,texture(tex,w.xz*.041).r+(a-.5)*.4));
+	vec3 rock=mix(vec3(.035,.033,.035),vec3(.17,.15,.14),texture(tex,vec2(w.x+w.z,w.y*4.)*.05).r);
+	rock*=.75+.5*smoothstep(.35,.65,texture(tex,vec2(w.y*.11+b*.6,(w.x+w.z)*.004)).r);
+	rock=mix(rock,vec3(.035,.06,.018),smoothstep(.55,.72,f*.4+b*.7)*smoothstep(.55,.85,n.y));
+	c=mix(c,rock,smoothstep(.14,.32,1.-n.y+(a-.5)*.2));
+	c=mix(vec3(.2,.14,.07)*(.6+f*.7),c,smoothstep(1.0,2.6,w.y+a));
+	float vd=distance(w.xz,volcano);
+	c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.6,.57,.55),(1.0-smoothstep(170.0,250.0,distance(w.xz,vec2(-400.0))))*.85);
+	float land=smoothstep(1.6,2.8,w.y);
+	c=mix(c,c.r*vec3(.9,.4,.2)+c.g*vec3(1.3,.75,.35),smoothstep(170.0,330.0,w.x+(a-.5)*90.0)*land);
+	c=mix(c,c*vec3(1.7,.85,.5),smoothstep(180.0,300.0,w.z+(b-.5)*90.0)*land*.8);
+	c=mix(c,vec3(.55,.6,.66),smoothstep(280.0,420.0,-w.z+(a-.5)*120.0)*smoothstep(.35,.65,b)*land*.8);
+	float rx=abs(mod(w.x+sin(w.z*.035)*22.+sin(w.z*.011)*40.+110.,240.)-120.);
+	float road=(1.0-smoothstep(1.4,2.8,rx+(a-.5)*1.4))*smoothstep(1.2,2.0,w.y);
+	c=mix(c,vec3(.2,.13,.065)*(.7+.6*f),road);
+	c=mix(vec3(.02,.016,.015)+rock*.25,c,smoothstep(150.,250.,vd+b*60.));
+	float cover=smoothstep(27.,34.,w.y+b*9.);
+	cover=max(cover,snow*smoothstep(.25,.75,b+a*.5));
+	cover*=smoothstep(.62,.86,n.y)*smoothstep(1.4,2.4,w.y)*smoothstep(110.,190.,vd);
+	c=mix(c,vec3(.72,.77,.86)*(.88+.22*f),cover);
+	ALBEDO=c;
+	EMISSION=vec3(1.6,.35,.03)*smoothstep(.62,.7,texture(tex,w.xz*.09+vec2(0.,TIME*.004)).r)*(1.-smoothstep(25.,75.,vd));
+	vec2 nb=texture(bump,w.xz*.14).xy*2.-1.;
+	NORMAL=normalize(NORMAL+(VIEW_MATRIX*vec4(nb.x,0.,nb.y,0.)).xyz*mix(.7,.2,cover));
+	ROUGHNESS=mix(.95,.55,cover);
+	float peb=smoothstep(.66,.74,texture(tex,w.zx*.83).r)*(1.-cover);
+	ALBEDO=mix(ALBEDO,vec3(.2,.19,.17)*(.5+f),peb*.75);
+	float pm=smoothstep(.6,.68,texture(tex,w.xz*.057+.3).r)*puddle*smoothstep(.96,.995,n.y)*step(1.2,w.y);
+	ALBEDO=mix(ALBEDO,vec3(.035,.05,.065),pm*.85);
+	ROUGHNESS=mix(ROUGHNESS,.03,pm);
+	NORMAL=normalize(mix(NORMAL,(VIEW_MATRIX*vec4(0.,1.,0.,0.)).xyz,pm));
+}
